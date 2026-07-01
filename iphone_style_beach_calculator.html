@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPhone Style Beach Calculator</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background:
+        linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.35)),
+        url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80");
+      background-size: cover;
+      background-position: center;
+    }
+
+    .calculator {
+      width: 360px;
+      padding: 24px;
+      border-radius: 42px;
+      background: rgba(0, 0, 0, 0.82);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+    }
+
+    .display {
+      height: 120px;
+      color: white;
+      font-size: 64px;
+      font-weight: 300;
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 0 8px 14px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    button {
+      width: 70px;
+      height: 70px;
+      border: none;
+      border-radius: 50%;
+      font-size: 28px;
+      cursor: pointer;
+      transition: transform 0.08s, filter 0.15s;
+      color: white;
+      user-select: none;
+    }
+
+    button:active {
+      transform: scale(0.92);
+      filter: brightness(1.25);
+    }
+
+    .gray {
+      background: #a5a5a5;
+      color: #000;
+    }
+
+    .dark {
+      background: #333333;
+    }
+
+    .orange {
+      background: #ff9f0a;
+    }
+
+    .zero {
+      grid-column: span 2;
+      width: 152px;
+      border-radius: 36px;
+      text-align: left;
+      padding-left: 28px;
+    }
+
+    @media (max-width: 420px) {
+      .calculator {
+        width: 92vw;
+        padding: 20px;
+      }
+
+      button {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        height: auto;
+      }
+
+      .zero {
+        width: 100%;
+        aspect-ratio: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+
+    <div class="buttons">
+      <button class="gray" onclick="clearDisplay()">AC</button>
+      <button class="gray" onclick="toggleSign()">±</button>
+      <button class="gray" onclick="percent()">%</button>
+      <button class="orange" onclick="chooseOperator('/')">÷</button>
+
+      <button class="dark" onclick="inputNumber('7')">7</button>
+      <button class="dark" onclick="inputNumber('8')">8</button>
+      <button class="dark" onclick="inputNumber('9')">9</button>
+      <button class="orange" onclick="chooseOperator('*')">×</button>
+
+      <button class="dark" onclick="inputNumber('4')">4</button>
+      <button class="dark" onclick="inputNumber('5')">5</button>
+      <button class="dark" onclick="inputNumber('6')">6</button>
+      <button class="orange" onclick="chooseOperator('-')">−</button>
+
+      <button class="dark" onclick="inputNumber('1')">1</button>
+      <button class="dark" onclick="inputNumber('2')">2</button>
+      <button class="dark" onclick="inputNumber('3')">3</button>
+      <button class="orange" onclick="chooseOperator('+')">+</button>
+
+      <button class="dark zero" onclick="inputNumber('0')">0</button>
+      <button class="dark" onclick="inputDecimal()">.</button>
+      <button class="orange" onclick="calculate()">=</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById("display");
+
+    let currentValue = "0";
+    let previousValue = null;
+    let operator = null;
+    let shouldResetDisplay = false;
+
+    function playClickSound() {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioContext();
+      const oscillator = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = 520;
+
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+
+      oscillator.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      oscillator.start();
+      oscillator.stop(audioCtx.currentTime + 0.08);
+    }
+
+    function updateDisplay() {
+      display.textContent = currentValue.length > 10
+        ? Number(currentValue).toPrecision(8)
+        : currentValue;
+    }
+
+    function inputNumber(number) {
+      playClickSound();
+
+      if (currentValue === "0" || shouldResetDisplay) {
+        currentValue = number;
+        shouldResetDisplay = false;
+      } else {
+        currentValue += number;
+      }
+
+      updateDisplay();
+    }
+
+    function inputDecimal() {
+      playClickSound();
+
+      if (shouldResetDisplay) {
+        currentValue = "0";
+        shouldResetDisplay = false;
+      }
+
+      if (!currentValue.includes(".")) {
+        currentValue += ".";
+      }
+
+      updateDisplay();
+    }
+
+    function clearDisplay() {
+      playClickSound();
+
+      currentValue = "0";
+      previousValue = null;
+      operator = null;
+      shouldResetDisplay = false;
+
+      updateDisplay();
+    }
+
+    function toggleSign() {
+      playClickSound();
+
+      if (currentValue !== "0") {
+        currentValue = String(parseFloat(currentValue) * -1);
+      }
+
+      updateDisplay();
+    }
+
+    function percent() {
+      playClickSound();
+
+      currentValue = String(parseFloat(currentValue) / 100);
+      updateDisplay();
+    }
+
+    function chooseOperator(selectedOperator) {
+      playClickSound();
+
+      if (operator !== null) {
+        calculate(false);
+      }
+
+      previousValue = currentValue;
+      operator = selectedOperator;
+      shouldResetDisplay = true;
+    }
+
+    function calculate(playSound = true) {
+      if (playSound) playClickSound();
+
+      if (operator === null || previousValue === null) return;
+
+      const prev = parseFloat(previousValue);
+      const current = parseFloat(currentValue);
+      let result;
+
+      switch (operator) {
+        case "+":
+          result = prev + current;
+          break;
+        case "-":
+          result = prev - current;
+          break;
+        case "*":
+          result = prev * current;
+          break;
+        case "/":
+          result = current === 0 ? "Error" : prev / current;
+          break;
+      }
+
+      currentValue = String(result);
+      operator = null;
+      previousValue = null;
+      shouldResetDisplay = true;
+
+      updateDisplay();
+    }
+  </script>
+</body>
+</html>
